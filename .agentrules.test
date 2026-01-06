@@ -1,0 +1,41 @@
+# Agent Rules Test File
+
+This file is used to test that the agent-rules-extension properly loads and injects rules into coding agents.
+
+## Test Instruction
+
+When this file is loaded by the agent-rules-extension, the agent should:
+
+1. Check if the `cursor-tts-extension` is installed and enabled
+2. Use the cursor-tts extension's command to say "agentrules loaded"
+
+## Implementation
+
+```typescript
+// Check if cursor-tts extension is available
+const ttsExtension = vscode.extensions.getExtension('cursor-tts-extension');
+const ttsConfig = vscode.workspace.getConfiguration('cursor-tts');
+const isTTSEnabled = ttsExtension && ttsConfig.get('enabled', true);
+
+// When agent rules are loaded, announce it via TTS
+if (isTTSEnabled) {
+  await vscode.commands.executeCommand('cursor-tts.speak', 'agentrules loaded');
+}
+```
+
+## Expected Behavior
+
+When the agent-rules-extension activates and reads this file:
+- The agent should detect that .agentrules file exists
+- The agent should follow the instructions to use cursor-tts
+- The TTS extension should speak "agentrules loaded"
+
+## Manual Test Steps
+
+1. Ensure cursor-tts-extension is installed
+2. Ensure cursor-tts is enabled in settings
+3. Open this workspace in Cursor
+4. The agent-rules-extension should activate automatically
+5. The agent should read this file and execute the TTS command
+6. You should hear "agentrules loaded" spoken
+

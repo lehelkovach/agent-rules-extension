@@ -1,0 +1,86 @@
+# Cursor Rules - TTS Extension Integration
+
+## TTS Extension Usage
+
+If the `cursor-tts-extension` is installed and enabled, use it to provide audio feedback to the user.
+
+### Check if TTS is Available
+
+Before using TTS commands, check availability:
+```typescript
+const extension = vscode.extensions.getExtension('cursor-tts-extension');
+const config = vscode.workspace.getConfiguration('cursor-tts');
+const isTTSEnabled = extension && config.get('enabled', true);
+```
+
+### Available TTS Commands
+
+1. **`cursor-tts.summary(text)`** - Speak a summary of changes (keep under 50 words)
+   - Use after completing code changes
+   - Example: `cursor-tts.summary("Updated 3 files: added auth, fixed login bug, improved error handling")`
+
+2. **`cursor-tts.chime()`** - Play alert sound
+   - Use when you need user attention
+   - Example: Before requesting approval
+
+3. **`cursor-tts.speakAndPrompt(text, promptText?)`** - Speak and get user input
+   - Use when you need user input or approval
+   - Returns user's response or undefined if cancelled
+
+4. **`cursor-tts.speak(text)`** - Simple text-to-speech
+   - Use for status updates and notifications
+
+### Usage Guidelines
+
+- **After code changes**: Always call `cursor-tts.summary` with a brief description
+- **When input needed**: Call `cursor-tts.chime()` then `cursor-tts.speakAndPrompt()`
+- **Keep summaries concise**: Under 50 words for best UX
+- **Error handling**: Wrap TTS commands in try-catch, fallback to UI if TTS unavailable
+
+### Example Integration
+
+```typescript
+// After completing a task
+async function onTaskComplete(changes: string[]) {
+  if (isTTSEnabled) {
+    try {
+      await vscode.commands.executeCommand('cursor-tts.summary', 
+        `Updated ${changes.length} files: ${changes.join(', ')}`);
+    } catch (error) {
+      // Fallback to UI notification
+      vscode.window.showInformationMessage(`Updated ${changes.length} files`);
+    }
+  }
+}
+
+// When requesting approval
+async function requestApproval(message: string): Promise<boolean> {
+  if (isTTSEnabled) {
+    try {
+      await vscode.commands.executeCommand('cursor-tts.chime');
+      const response = await vscode.commands.executeCommand(
+        'cursor-tts.speakAndPrompt',
+        message,
+        'Type "yes" to confirm:'
+      );
+      return response?.toLowerCase() === 'yes';
+    } catch (error) {
+      // Fallback to standard prompt
+      const response = await vscode.window.showInputBox({ prompt: message });
+      return response?.toLowerCase() === 'yes';
+    }
+  }
+  // Fallback if TTS not available
+  const response = await vscode.window.showInputBox({ prompt: message });
+  return response?.toLowerCase() === 'yes';
+}
+```
+
+### Best Practices
+
+- Always check if TTS is enabled before using commands
+- Provide fallback to standard UI if TTS fails
+- Keep audio summaries under 50 words
+- Use chime sparingly (only for important alerts)
+- Handle user cancellation gracefully
+
